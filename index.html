@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bike Earning & Expense Tracker</title>
+<style>
+:root{--blue:#1456a0;--bg:#f3f6fb;--ink:#172033;--muted:#65718a;--green:#16834a;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans Devanagari",sans-serif}
+header{background:linear-gradient(120deg,#103b70,#1874c9);color:white;padding:24px 16px}
+header .wrap,main{max-width:980px;margin:auto}
+h1{margin:0 0 6px;font-size:25px}
+header p{margin:0;opacity:.9}
+main{padding:18px 14px 40px}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 4px 18px #14284a12}
+h2{font-size:18px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:12px;border:1px solid #d6deea;border-radius:9px;font-size:16px;background:white;color:var(--ink)}
+button{border:0;border-radius:9px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer}
+.primary{background:var(--blue);color:#fff}
+.secondary{background:#e8f0fb;color:#174d88}
+.danger{background:#fff0ee;color:var(--red)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#f5f8fd;border-radius:11px;padding:13px}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+.stat strong{font-size:21px}
+.green{color:var(--green)}.red{color:var(--red)}
+.expense-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:9px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 7px;border-bottom:1px solid #e8edf4}
+th{color:var(--muted);font-weight:600}
+.right{text-align:right}
+.muted{color:var(--muted);font-size:13px}
+.goalbar{height:11px;background:#e8edf5;border-radius:20px;overflow:hidden;margin-top:9px}
+.goalbar span{display:block;height:100%;background:#16834a;width:0%}
+.entry{border:1px solid #e5ebf3;border-radius:10px;padding:12px;margin-top:10px}
+.entry-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.empty{text-align:center;padding:18px;color:var(--muted)}
+@media(max-width:600px){.grid,.summary{grid-template-columns:1fr 1fr}.summary .stat:last-child{grid-column:1/-1}.expense-row{grid-template-columns:1fr 1fr}.expense-row button{grid-column:1/-1}.stat strong{font-size:18px}}
+@media print{
+ body{background:#fff}.no-print,header,.card.form-card,.history-card{display:none!important}
+ main{padding:0;max-width:none}.print-card{display:block!important;box-shadow:none;border:0;padding:0}
+ #receipt{display:block!important}
+}
+#receipt{display:none}
+.receipt-title{text-align:center;border-bottom:2px solid #222;padding-bottom:12px;margin-bottom:14px}
+.receipt-title h2{font-size:22px;margin-bottom:5px}
+.receipt-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0}
+.receipt-total{font-size:19px;font-weight:bold;border-top:2px solid #222;padding-top:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Bike Earning & Expense Tracker</h1>
+<p>Rapido / Uber Bike की रोज़ की कमाई, खर्च और बचत का हिसाब</p>
+</div></header>
+<main>
+<section class="card form-card">
+<h2>आज की कमाई दर्ज करें</h2>
+<div class="grid">
+ <div><label for="entryDate">तारीख</label><input id="entryDate" type="date"></div>
+ <div><label for="earning">कुल कमाई (₹)</label><input id="earning" type="number" min="0" step="0.01" placeholder="जैसे 100"></div>
+</div>
+<h2 style="margin-top:20px">आज के खर्चे</h2>
+<div id="expenses"></div>
+<div class="actions">
+ <button class="secondary" type="button" id="addExpense">+ खर्च जोड़ें</button>
+</div>
+<div class="summary" style="margin-top:18px">
+ <div class="stat"><small>कुल कमाई</small><strong id="liveEarning">₹0</strong></div>
+ <div class="stat"><small>कुल खर्च</small><strong id="liveExpense" class="red">₹0</strong></div>
+ <div class="stat"><small>आज की बचत</small><strong id="liveNet" class="green">₹0</strong></div>
+</div>
+<div class="actions">
+ <button class="primary" id="saveEntry">हिसाब सेव करें</button>
+ <button class="secondary" id="printCurrent">फाइनल स्लिप प्रिंट करें</button>
+ <button class="danger" id="resetForm">फॉर्म साफ करें</button>
+</div>
+<p class="muted">सेव किया गया हिसाब इसी ब्राउज़र/फोन में रहेगा। डेटा हटाने से बचने के लिए समय-समय पर बैकअप रखें।</p>
+</section>
+
+<section class="card">
+<h2>₹2,00,000 का लक्ष्य</h2>
+<div class="summary">
+ <div class="stat"><small>अब तक की कुल कमाई</small><strong id="totalEarn">₹0</strong></div>
+ <div class="stat"><small>अब तक के कुल खर्च</small><strong id="totalSpend" class="red">₹0</strong></div>
+ <div class="stat"><small>अब तक की कुल बचत</small><strong id="totalSaved" class="green">₹0</strong></div>
+</div>
+<div class="goalbar"><span id="goalProgress"></span></div>
+<p class="muted" id="goalText">लक्ष्य तक पहुँचने के लिए ₹2,00,000 बाकी</p>
+</section>
+
+<section class="card history-card">
+<h2>सेव किए गए दिनों का हिसाब</h2>
+<div id="history"><div class="empty">अभी कोई हिसाब सेव नहीं है।</div></div>
+</section>
+
+<section id="receipt" class="card print-card">
+ <div class="receipt-title"><h2>दैनिक कमाई और खर्च की स्लिप</h2><div>Rapido / Uber Bike</div></div>
+ <div class="receipt-meta"><span>तारीख: <b id="rDate"></b></span><span>रसीद: <b id="rId"></b></span></div>
+ <table><thead><tr><th>विवरण</th><th class="right">रकम</th></tr></thead>
+ <tbody id="rRows"></tbody></table>
+ <div class="receipt-total" id="rTotal"></div>
+ <p style="text-align:center;margin-top:28px">यह स्लिप आपके निजी रिकॉर्ड के लिए बनाई गई है।</p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => '₹' + Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today = new Date().toLocaleDateString('en-CA');
+$('entryDate').value = today;
+let records = [];
+try { records = JSON.parse(localStorage.getItem('bikeTrackerRecords') || '[]'); } catch(e) { records=[]; }
+
+function addExpenseRow(category='', amount=''){
+ const row=document.createElement('div'); row.className='expense-row';
+ const select=document.createElement('select');
+ ['पेट्रोल','खाना-पीना','पानी/चाय','मोबाइल/इंटरनेट','बाइक मेंटेनेंस','पार्किंग/टोल','अन्य'].forEach(x=>{
+  const o=document.createElement('option');o.value=x;o.textContent=x;select.appendChild(o);
+ });
+ if(category) select.value=category;
+ const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='रकम ₹';input.value=amount;
+ const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='हटाएँ';
+ del.onclick=()=>{row.remove();updateLive();};
+ select.addEventListener('change',updateLive);input.addEventListener('input',updateLive);
+ row.append(select,input,del);$('expenses').appendChild(row);updateLive();
+}
+function formData(){
+ const expenses=[...$('expenses').children].map(row=>({category:row.children[0].value,amount:Number(row.children[1].value)||0})).filter(x=>x.amount>0);
+ const earning=Number($('earning').value)||0;
+ return {date:$('entryDate').value,earning,expenses,totalExpense:expenses.reduce((s,x)=>s+x.amount,0),net:earning-expenses.reduce((s,x)=>s+x.amount,0)};
+}
+function updateLive(){
+ const d=formData();$('liveEarning').textContent=money(d.earning);$('liveExpense').textContent=money(d.totalExpense);
+ $('liveNet').textContent=money(d.net);$('liveNet').className=d.net<0?'red':'green';
+}
+$('earning').addEventListener('input',updateLive);
+$('addExpense').onclick=()=>addExpenseRow();
+$('resetForm').onclick=()=>{ $('earning').value='';$('expenses').innerHTML='';addExpenseRow();updateLive(); };
+function save(){
+ const d=formData();if(!d.date){alert('कृपया तारीख चुनें।');return;}
+ if(d.earning<=0){alert('कृपया कमाई की रकम दर्ज करें।');return;}
+ const existing=records.findIndex(x=>x.date===d.date);
+ if(existing>=0){if(!confirm('इस तारीख का हिसाब पहले से है। क्या उसे अपडेट करना है?'))return;records[existing]=d;}
+ else records.push(d);
+ records.sort((a,b)=>a.date.localeCompare(b.date));
+ localStorage.setItem('bikeTrackerRecords',JSON.stringify(records));render();showReceipt(d);
+ alert('आज का हिसाब सेव हो गया।');
+}
+$('saveEntry').onclick=save;
+function totals(){
+ return records.reduce((a,r)=>({earning:a.earning+r.earning,expense:a.expense+r.totalExpense,net:a.net+r.net}),{earning:0,expense:0,net:0});
+}
+function render(){
+ const t=totals();$('totalEarn').textContent=money(t.earning);$('totalSpend').textContent=money(t.expense);$('totalSaved').textContent=money(t.net);
+ const pct=Math.max(0,Math.min(100,t.net/200000*100));$('goalProgress').style.width=pct+'%';
+ $('goalText').textContent=t.net>=200000?'बधाई! आपका ₹2,00,000 का लक्ष्य पूरा हो गया।':'लक्ष्य तक पहुँचने के लिए '+money(Math.max(0,200000-t.net))+' बाकी ('+pct.toFixed(1)+'%)';
+ const h=$('history');h.innerHTML='';
+ if(!records.length){h.innerHTML='<div class="empty">अभी कोई हिसाब सेव नहीं है।</div>';return;}
+ [...records].reverse().forEach(r=>{
+  const div=document.createElement('div');div.className='entry';
+  const head=document.createElement('div');head.className='entry-head';
+  const date=document.createElement('b');date.textContent=r.date;
+  const net=document.createElement('b');net.textContent='बचत: '+money(r.net);net.className=r.net<0?'red':'green';
+  head.append(date,net);
+  const info=document.createElement('p');info.className='muted';info.textContent='कमाई '+money(r.earning)+' · खर्च '+money(r.totalExpense);
+  const btn=document.createElement('button');btn.className='secondary';btn.textContent='स्लिप देखें / प्रिंट';btn.onclick=()=>{showReceipt(r);window.print();};
+  const del=document.createElement('button');del.className='danger';del.textContent='हिसाब हटाएँ';del.style.marginLeft='8px';del.onclick=()=>{if(confirm('क्या यह दिन का हिसाब हटाना है?')){records=records.filter(x=>x.date!==r.date);localStorage.setItem('bikeTrackerRecords',JSON.stringify(records));render();}};
+  div.append(head,info,btn,del);h.appendChild(div);
+ });
+}
+function showReceipt(d){
+ $('rDate').textContent=d.date;$('rId').textContent='BK-'+d.date.replaceAll('-','');
+ const body=$('rRows');body.innerHTML='';
+ const add=(name,value)=>{const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=name;const b=document.createElement('td');b.className='right';b.textContent=money(value);tr.append(a,b);body.appendChild(tr);};
+ add('कुल कमाई',d.earning);d.expenses.forEach(x=>add(x.category,x.amount));add('कुल खर्च',d.totalExpense);
+ $('rTotal').textContent='शुद्ध बचत: '+money(d.net);
+}
+$('printCurrent').onclick=()=>{const d=formData();if(d.earning<=0){alert('पहले कमाई की रकम दर्ज करें।');return;}showReceipt(d);window.print();};
+addExpenseRow();render();updateLive();
+</script>
+</body>
+</html>
